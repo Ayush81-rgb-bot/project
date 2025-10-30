@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Mess Feedback System</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- App Icon (Inline SVG) -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🍽️%3C/text%3E%3C/svg%3E">
+
+    <!-- Custom Styles -->
+    <style>
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        /* Removed dark mode scrollbar styles */
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #a0aec0;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #718096;
+        }
+
+        /* Subtle animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .slide-in-up {
+            animation: slideInUp 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Star rating hover effect - Using solid yellow */
+        .star-rating:hover svg {
+            color: #f59e0b; /* amber-500 */
+        }
+        .star-rating svg:hover ~ svg {
+            color: #9ca3af; /* gray-400 */
+        }
+        .star-rating [data-state="selected"] {
+            color: #f59e0b; /* amber-500 */
+        }
+
+        /* Chart.js Tooltip */
+        .chartjs-tooltip {
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border-radius: 4px;
+            padding: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            transition: all 0.1s ease;
+        }
+    </style>
+</head>
+<body class="bg-white text-black font-sans antialiased transition-colors duration-300">
+
+    <!-- =====
+    HEADER
+    ===== -->
+    <header class="bg-white shadow-md sticky top-0 z-30">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <!-- Logo/Icon -->
+                <span class="text-2xl">🍽️</span>
+                <h1 class="text-lg sm:text-xl font-bold text-orange-500">
+                    Mess Feedback Dashboard
+                </h1>
+            </div>
+            <div class="flex items-center space-x-2">
+                <!-- Onboarding Tooltip -->
+                <div class="relative hidden sm:block group">
+                    <button id="onboarding-tooltip-trigger" aria-label="Show tip" class="p-2 rounded-full hover:bg-gray-200 text-orange-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div id="onboarding-tooltip" class="absolute z-10 hidden group-hover:block w-64 right-0 p-3 bg-white border rounded-lg shadow-xl text-sm">
+                        <span class="font-bold">Tip:</span> Encourage 5-star reasons in the comments! It helps us know what we're doing right.
+                    </div>
+                </div>
+                
+                <!-- Dark Mode Toggle Removed -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- =====
+    MAIN CONTENT
+    ===== -->
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- === Feedback Form Card === -->
+            <div class="lg:col-span-1 bg-white rounded-xl shadow-lg slide-in-up overflow-hidden">
+                <form id="feedback-form" class="p-6 space-y-5">
+                    <h2 class="text-xl font-bold text-black">Submit Your Feedback</h2>
+                    
+                    <div>
+                        <label for="feedback-day" class="block text-sm font-medium text-gray-700">Day of the Week</label>
+                        <select id="feedback-day" name="day" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 bg-white text-black">
+                            <!-- Options will be populated by JS -->
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="feedback-meal" class="block text-sm font-medium text-gray-700">Meal</label>
+                        <select id="feedback-meal" name="meal" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 bg-white text-black">
+                            <option value="Breakfast">Breakfast</option>
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Snacks">Snacks</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Rating</label>
+                        <div id="star-rating-input" class="star-rating mt-2 flex items-center space-x-1 text-gray-400 cursor-pointer" aria-label="Rating">
+                            <!-- Star SVGs (using solid yellow/amber) -->
+                            <svg data-value="1" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.071 6.363h6.702c.969 0 1.371 1.24.588 1.81l-5.43 3.935 2.07 6.363c.3.921-.755 1.688-1.539 1.118l-5.43-3.935-5.43 3.935c-.784.57-1.838-.197-1.539-1.118l2.07-6.363-5.43-3.935c-.783-.57-.38-1.81.588-1.81h6.702l2.071-6.363z" /></svg>
+                            <svg data-value="2" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.071 6.363h6.702c.969 0 1.371 1.24.588 1.81l-5.43 3.935 2.07 6.363c.3.921-.755 1.688-1.539 1.118l-5.43-3.935-5.43 3.935c-.784.57-1.838-.197-1.539-1.118l2.07-6.363-5.43-3.935c-.783-.57-.38-1.81.588-1.81h6.702l2.071-6.363z" /></svg>
+                            <svg data-value="3" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.071 6.363h6.702c.969 0 1.371 1.24.588 1.81l-5.43 3.935 2.07 6.363c.3.921-.755 1.688-1.539 1.118l-5.43-3.935-5.43 3.935c-.784.57-1.838-.197-1.539-1.118l2.07-6.363-5.43-3.935c-.783-.57-.38-1.81.588-1.81h6.702l2.071-6.363z" /></svg>
+                            <svg data-value="4" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.071 6.363h6.702c.969 0 1.371 1.24.588 1.81l-5.43 3.935 2.07 6.363c.3.921-.755 1.688-1.539 1.118l-5.43-3.935-5.43 3.935c-.784.57-1.838-.197-1.539-1.118l2.07-6.363-5.43-3.935c-.783-.57-.38-1.81.588-1.81h6.702l2.071-6.363z" /></svg>
+                            <svg data-value="5" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.071 6.363h6.702c.969 0 1.371 1.24.588 1.81l-5.43 3.935 2.07 6.363c.3.921-.755 1.688-1.539 1.118l-5.43-3.935-5.43 3.935c-.784.57-1.838-.197-1.539-1.118l2.07-6.363-5.43-3.935c-.783-.57-.38-1.81.588-1.81h6.702l2.071-6.363z" /></svg>
+                        </div>
+                        <input type="hidden" id="feedback-rating" name="rating" value="0" required>
+                    </div>
+
+                    <div>
+                        <label for="feedback-comments" class="block text-sm font-medium text-gray-700">Comments (Optional)</label>
+                        <textarea id="feedback-comments" name="comments" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 bg-white text-black" placeholder="What did you like or dislike?"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="feedback-name" class="block text-sm font-medium text-gray-700">Your Name (Optional)</label>
+                        <input type="text" id="feedback-name" name="studentName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 bg-white text-black" placeholder="E.g., John Doe">
+                        <p class="mt-1 text-xs text-gray-500">Filling this allows you to edit your feedback later.</p>
+                    </div>
+
+                    <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-colors">
+                        Submit Feedback
+                    </button>
+                </form>
+            </div>
+
+            <!-- === Weekly Chart Card === -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg slide-in-up" style="animation-delay: 100ms;">
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+                        <h2 class="text-xl font-bold text-black mb-2 sm:mb-0">Weekly Ratings</h2>
+                        
+                        <!-- Meal Filters -->
+                        <div id="meal-filter-group" class="flex-shrink-0">
+                            <span class="text-sm font-medium text-gray-700 mr-2">Filter by:</span>
+                            <div class="inline-flex rounded-md shadow-sm bg-gray-100 p-1" role="group">
+                                <button data-filter="All" class="meal-filter-btn rounded-md px-3 py-1 text-sm font-medium focus:z-10 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                    All Meals
+                                </button>
+                                <button data-filter="Breakfast" class="meal-filter-btn rounded-md px-3 py-1 text-sm font-medium focus:z-10 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                    Breakfast
+                                </button>
+                                <button data-filter="Lunch" class="meal-filter-btn rounded-md px-3 py-1 text-sm font-medium focus:z-10 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                    Lunch
+                                </button>
+                                <button data-filter="Dinner" class="meal-filter-btn rounded-md px-3 py-1 text-sm font-medium focus:z-10 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                    Dinner
+                                </button>
+                                <button data-filter="Snacks" class="meal-filter-btn rounded-md px-3 py-1 text-sm font-medium focus:z-10 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                    Snacks
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart Container -->
+                    <div class="relative h-72 sm:h-96">
+                        <canvas id="feedbackChart"></canvas>
+                        <div id="chart-fallback" class="hidden absolute inset-0 flex items-center justify-center text-gray-500">
+                            Chart could not be loaded.
+                        </div>
+                    </div>
+                    <p class="text-xs text-center text-gray-500 mt-2">Click a bar to see detailed feedback for that day.</p>
+                </div>
+            </div>
+
+        </div> <!-- end main grid -->
+
+        <!-- === Analytics Cards === -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            <!-- Weekly Avg -->
+            <div class="bg-white p-5 rounded-xl shadow-lg flex items-center space-x-4 slide-in-up" style="animation-delay: 200ms;">
+                <div class="flex-shrink-0 p-3 rounded-full bg-orange-100 text-orange-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l2.071 6.363h6.702c.969 0 1.371 1.24.588 1.81l-5.43 3.935 2.07 6.363c.3.921-.755 1.688-1.539 1.118l-5.43-3.935-5.43 3.935c-.784.57-1.838-.197-1.539-1.118l2.07-6.363-5.43-3.935c-.783-.57-.38-1.81.588-1.81h6.702l2.071-6.363z" /></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-gray-500">Weekly Avg Rating</div>
+                    <div id="analytics-avg-rating" class="text-2xl font-bold text-black">...</div>
+                </div>
+                <div id="analytics-delta" class="text-sm font-medium ml-auto"></div>
+            </div>
+            <!-- Total Submissions -->
+            <div class="bg-white p-5 rounded-xl shadow-lg flex items-center space-x-4 slide-in-up" style="animation-delay: 250ms;">
+                <div class="flex-shrink-0 p-3 rounded-full bg-green-100 text-green-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-2.29l-2.12-2.122a3 3 0 00-4.244 0L5 18v2h5m4-10a3 3 0 100-6 3 3 0 000 6z" /></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-gray-500">Total Submissions</div>
+                    <div id="analytics-total-submissions" class="text-2xl font-bold text-black">...</div>
+                </div>
+            </div>
+            <!-- Worst Day -->
+            <div class="bg-white p-5 rounded-xl shadow-lg flex items-center space-x-4 slide-in-up" style="animation-delay: 300ms;">
+                <div class="flex-shrink-0 p-3 rounded-full bg-red-100 text-red-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m-4-8v8m-4-4v4m-4 4v-4m0-4V7m0 4h.01M19 7h.01M5 7h.01M5 12h.01M5 17h.01" /></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-gray-500">Worst Day</div>
+                    <div id="analytics-worst-day" class="text-2xl font-bold text-red-600">...</div>
+                    <div id="analytics-worst-day-details" class="text-xs text-gray-500">...</div>
+                </div>
+            </div>
+            <!-- Most Commented Meal -->
+            <div class="bg-white p-5 rounded-xl shadow-lg flex items-center space-x-4 slide-in-up" style="animation-delay: 350ms;">
+                <div class="flex-shrink-0 p-3 rounded-full bg-orange-100 text-orange-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                </div>
+                <div>
+                    <div class="text-sm font-medium text-gray-500">Most Commented</div>
+                    <div id="analytics-most-commented" class="text-2xl font-bold text-black">...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- === Transparency & Data Management === -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Transparency / Rectification -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg slide-in-up" style="animation-delay: 400ms;">
+                <div class="p-6">
+                    <h2 class="text-xl font-bold text-black mb-4">Rectification Timeline</h2>
+                    <div id="rectification-timeline" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                        <!-- Timeline items will be populated by JS -->
+                        <div id="rectification-empty-state" class="text-center text-gray-500 py-8">
+                            No rectification actions logged for this week.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Management (Block 1) - REMOVED -->
+            <!-- Data Management -->
+            <!-- Data Management (Block 2) - REMOVED -->
+
+        </div>
+
+    </main>
+
+    <!-- =====
+    MODALS
+    ===== -->
+    
+    <!-- Day Details Modal -->
+    <div id="day-details-modal" aria-labelledby="day-details-title" role="dialog" aria-modal="true" class="fixed inset-0 z-40 hidden overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Backdrop -->
+            <div class="modal-backdrop fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            
+            <!-- Modal Panel -->
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="modal-panel inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-orange-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
+		                </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                            <h3 class="text-lg leading-6 font-medium text-black" id="day-details-title">Feedback for ...</h3>
+                            <div class="mt-4 max-h-96 overflow-y-auto pr-2" id="day-details-content">
+                                <!-- Detailed entries populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse sm:items-center">
+                    <button id="rectify-day-btn" type="button" class="inline-flex w-full justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.353a1.76 1.76 0 011.03-2.146l6.353-2.147a1.76 1.76 0 012.146 1.03z" /></svg>
+                        Rectify This Day
+                    </button>
+                    <button type="button" class="modal-close mt-3 inline-flex w-full justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 sm:mt-0 sm:w-auto sm:text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rectification Modal -->
+    <div id="rectify-modal" aria-labelledby="rectify-modal-title" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="modal-backdrop fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+            
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="modal-panel inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form id="rectify-form">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.353a1.76 1.76 0 011.03-2.146l6.353-2.147a1.76 1.76 0 012.146 1.03z" /></svg>
+                            </div>
+                            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                                <h3 class="text-lg leading-6 font-medium text-black" id="rectify-modal-title">Log Rectification Action</h3>
+                                <div class="mt-4 space-y-4">
+                                    <input type="hidden" id="rectify-day" name="day">
+                                    
+                                    <div>
+                                        <label for="rectify-notes" class="block text-sm font-medium text-gray-700">Corrective Action Notes</label>
+                                        <textarea id="rectify-notes" name="notes" rows="3" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 bg-white text-black" placeholder="E.g., Spoke to the chef about food quality..."></textarea>
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="rectify-status" class="block text-sm font-medium text-gray-700">Status</label>
+                                        <select id="rectify-status" name="status" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 bg-white text-black">
+                                            <option value="Planned">Planned</option>
+                                            <option value="In Progress">In Progress</option>
+                                            <option value="Completed">Completed</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Tag Meals (Optional)</label>
+                                        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                                            <label class="flex items-center"><input type="checkbox" name="meals" value="Breakfast" class="h-4 w-4 rounded text-orange-500 border-gray-300 focus:ring-orange-500"> <span class="ml-2 text-sm text-gray-700">Breakfast</span></label>
+                                            <label class="flex items-center"><input type="checkbox" name="meals" value="Lunch" class="h-4 w-4 rounded text-orange-500 border-gray-300 focus:ring-orange-500"> <span class="ml-2 text-sm text-gray-700">Lunch</span></label>
+                                            <label class="flex items-center"><input type="checkbox" name="meals" value="Dinner" class="h-4 w-4 rounded text-orange-500 border-gray-300 focus:ring-orange-500"> <span class="ml-2 text-sm text-gray-700">Dinner</span></label>
+                                            <label class="flex items-center"><input type="checkbox" name="meals" value="Snacks" class="h-4 w-4 rounded text-orange-500 border-gray-300 focus:ring-orange-500"> <span class="ml-2 text-sm text-gray-700">Snacks</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit" class="inline-flex w-full justify-center rounded-md border border-transparent bg-orange-500 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm">
+                            Save Action
+                        </button>
+                        <button type="button" class="modal-close mt-3 inline-flex w-full justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 sm:mt-0 sm:w-auto sm:text-sm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Reset Modal - REMOVED -->
+    
+    <!-- Toast Notification -->
+    <div id="toast-notification" class="fixed top-20 right-5 z-50 w-full max-w-xs p-4 rounded-lg shadow-lg text-white transition-all transform translate-x-full" role="alert">
+        <div class="flex items-center">
+            <div id="toast-icon" class="mr-3"></div>
+            <div id="toast-message" class="text-sm font-medium"></div>
+            <button id="toast-close-btn" type="button" class="ml-auto -mx-1.5 -my-1.5 rounded-lg p-1.5 inline-flex h-8 w-8 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50" aria-label="Close">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- =====
+    JAVASCRIPT
+    ===== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            /**
+             * Main application class to encapsulate all logic
+             */
+            class MessFeedbackApp {
+                constructor() {
+                    // Constants
+                    this.DB_PREFIX = 'messFeedback_';
+                    /* Dark Mode Key Removed */
+                    this.DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+                    this.MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+                    
+                    // Theme Colors
+                    this.THEME_COLOR_ORANGE = 'rgb(249, 115, 22)'; // #f97316 (orange-500)
+                    this.THEME_COLOR_ORANGE_BG = 'rgba(249, 115, 22, 0.7)';
+                    this.THEME_COLOR_RED = 'rgb(239, 68, 68)'; // #ef4444 (red-500)
+                    this.THEME_COLOR_RED_BG = 'rgba(239, 68, 68, 0.7)';
+
+                    // State
+                    this.currentWeekId = this.getCurrentWeekId(new Date()); // Format: YYYY-MM-DD (of Monday)
+                    this.dbEntriesKey = `${this.DB_PREFIX}${this.currentWeekId}_entries`;
+                    this.dbRectifyKey = `${this.DB_PREFIX}${this.currentWeekId}_rectifications`;
+                    
+                    this.allEntries = [];
+                    this.allRectifications = [];
+                    this.currentFilter = 'All'; // 'All', 'Breakfast', 'Lunch', 'Dinner'
+                    this.chartInstance = null;
+                    this.currentRating = 0;
+                    this.dayModalOpenDay = null; // Store which day is open in the details modal
+
+                    // DOM Elements
+                    this.feedbackForm = document.getElementById('feedback-form');
+                    this.starRatingInput = document.getElementById('star-rating-input');
+                    this.hiddenRatingInput = document.getElementById('feedback-rating');
+                    this.daySelect = document.getElementById('feedback-day');
+                    this.mealFilterGroup = document.getElementById('meal-filter-group');
+                    this.chartCanvas = document.getElementById('feedbackChart');
+                    this.chartFallback = document.getElementById('chart-fallback');
+                    /* lastUpdatedEl REMOVED */
+                    /* exportBtn and resetBtn REMOVED */
+                    /* Dark Mode Toggle Removed */
+                    
+                    // Modals
+                    this.dayDetailsModal = document.getElementById('day-details-modal');
+                    this.rectifyModal = document.getElementById('rectify-modal');
+                    /* confirmResetModal REMOVED */
+                    
+                    // Analytics Cards
+                    this.analyticsAvgRating = document.getElementById('analytics-avg-rating');
+                    this.analyticsDelta = document.getElementById('analytics-delta');
+                    this.analyticsTotalSubmissions = document.getElementById('analytics-total-submissions');
+                    this.analyticsWorstDay = document.getElementById('analytics-worst-day');
+                    this.analyticsWorstDayDetails = document.getElementById('analytics-worst-day-details');
+                    this.analyticsMostCommented = document.getElementById('analytics-most-commented');
+                    
+                    // Rectification
+                    this.rectifyForm = document.getElementById('rectify-form');
+                    this.rectifyDayBtn = document.getElementById('rectify-day-btn');
+                    this.rectificationTimeline = document.getElementById('rectification-timeline');
+                    this.rectificationEmptyState = document.getElementById('rectification-empty-state');
+
+                    // Toast
+                    this.toast = document.getElementById('toast-notification');
+                    this.toastMessage = document.getElementById('toast-message');
+                    this.toastIcon = document.getElementById('toast-icon');
+                    this.toastCloseBtn = document.getElementById('toast-close-btn');
+
+                    // Initialize
+                    this.init();
+                }
+
+                /**
+                 * Main initialization function
+                 */
+                init() {
+                    /* initDarkMode() Removed */
+                    this.loadData();
+                    this.populateDaySelector();
+                    this.initEventListeners();
+                    this.updateFilterButtons();
+                    this.renderAll();
+                    /* updateLastUpdated() call REMOVED */
+                }
+
+                /**
+                 * Load all data from localStorage
+                 */
+                loadData() {
+                    this.allEntries = JSON.parse(localStorage.getItem(this.dbEntriesKey)) || [];
+                    this.allRectifications = JSON.parse(localStorage.getItem(this.dbRectifyKey)) || [];
+                }
+
+                /**
+                 * Save feedback entries to localStorage
+                 */
+                saveEntries() {
+                    localStorage.setItem(this.dbEntriesKey, JSON.stringify(this.allEntries));
+                    /* updateLastUpdated() call REMOVED */
+                }
+
+                /**
+                 * Save rectification entries to localStorage
+                 */
+                saveRectifications() {
+                    localStorage.setItem(this.dbRectifyKey, JSON.stringify(this.allRectifications));
+                    /* updateLastUpdated() call REMOVED */
+                }
+
+                /**
+                 * Update the "Last Updated" timestamp
+                 */
+                /* updateLastUpdated() function REMOVED */
+
+                /**
+                 * Set up all event listeners
+                 */
+                initEventListeners() {
+                    // Form
+                    this.feedbackForm.addEventListener('submit', this.handleFormSubmit.bind(this));
+                    this.starRatingInput.addEventListener('click', this.handleStarClick.bind(this));
+                    this.starRatingInput.addEventListener('mouseover', this.handleStarHover.bind(this));
+                    this.starRatingInput.addEventListener('mouseout', this.updateStarDisplay.bind(this));
+                    
+                    // Filters
+                    this.mealFilterGroup.addEventListener('click', this.handleFilterChange.bind(this));
+                    
+                    // Chart
+                    if (this.chartCanvas) {
+                        this.chartCanvas.addEventListener('click', this.handleChartClick.bind(this));
+                    }
+                    
+                    /* Data Management Event Listeners REMOVED */
+                    
+                    /* Dark Mode Event Listener Removed */
+                    
+                    // Modals
+                    document.querySelectorAll('.modal-close, .modal-backdrop').forEach(el => {
+                        el.addEventListener('click', (e) => this.closeModal(e.target.closest('.fixed')));
+                    });
+                    /* confirm-reset-btn Event Listener REMOVED */
+                    
+                    // Rectification
+                    this.rectifyDayBtn.addEventListener('click', this.handleRectifyClick.bind(this));
+                    this.rectifyForm.addEventListener('submit', this.handleRectifySubmit.bind(this));
+
+                    // Toast
+                    this.toastCloseBtn.addEventListener('click', () => this.hideToast());
+                }
+
+                // =============================================
+                // DATE & WEEK LOGIC
+                // =============================================
+
+                /**
+                 * Gets the date string (YYYY-MM-DD) for the Monday of the week a given date is in.
+                 * @param {Date} date - The date to get the week ID for.
+                 * @returns {string} - The YYYY-MM-DD string of that week's Monday.
+                 */
+                getCurrentWeekId(date) {
+                    const d = new Date(date);
+                    // getDay() 0=Sunday, 1=Monday, ..., 6=Saturday
+                    const day = d.getDay();
+                    // Calculate difference to Monday.
+                    // If Sunday (0), go back 6 days.
+                    // If Monday (1), go back 0 days (diff=0).
+                    // If Tuesday (2), go back 1 day (diff=1).
+                    const diff = (day === 0) ? 6 : (day - 1);
+                    d.setDate(d.getDate() - diff);
+                    return this.formatDateISO(d);
+                }
+
+                /**
+                 * Formats a Date object as YYYY-MM-DD
+                 * @param {Date} date
+                 * @returns {string}
+                 */
+                formatDateISO(date) {
+                    return date.toISOString().split('T')[0];
+                }
+
+                /**
+                 * Populates the day selector with the 7 days of the current week.
+                 */
+                populateDaySelector() {
+                    const monday = new Date(this.currentWeekId + 'T00:00:00'); // Ensure local time
+                    this.daySelect.innerHTML = ''; // Clear options
+
+                    for (let i = 0; i < 7; i++) {
+                        const dayDate = new Date(monday);
+                        dayDate.setDate(monday.getDate() + i);
+                        
+                        const dayName = this.DAYS_OF_WEEK[i];
+                        
+                        const option = document.createElement('option');
+                        option.value = dayName;
+                        option.textContent = dayName; // Removed the date string
+                        this.daySelect.appendChild(option);
+                    }
+                }
+
+                // =============================================
+                // FEEDBACK FORM & STAR RATING
+                // =============================================
+
+                handleStarClick(e) {
+                    const star = e.target.closest('svg');
+                    if (!star) return;
+                    this.currentRating = parseInt(star.dataset.value);
+                    this.hiddenRatingInput.value = this.currentRating;
+                    this.updateStarDisplay();
+                }
+
+                handleStarHover(e) {
+                    const star = e.target.closest('svg');
+                    if (!star) return;
+                    const hoverValue = parseInt(star.dataset.value);
+                    this.updateStarDisplay(hoverValue);
+                }
+
+                updateStarDisplay(hoverValue = 0) {
+                    const value = hoverValue || this.currentRating;
+                    this.starRatingInput.querySelectorAll('svg').forEach(star => {
+                        if (parseInt(star.dataset.value) <= value) {
+                            star.classList.add('text-amber-500', 'fill-amber-500');
+                            star.dataset.state = "selected";
+                        } else {
+                            star.classList.remove('text-amber-500', 'fill-amber-500');
+                            star.dataset.state = "unselected";
+                        }
+                    });
+                }
+
+                handleFormSubmit(e) {
+                    e.preventDefault();
+                    if (this.currentRating === 0) {
+                        this.showToast('Please select a rating (1-5 stars).', true);
+                        return;
+                    }
+
+                    const formData = new FormData(this.feedbackForm);
+                    const entry = Object.fromEntries(formData.entries());
+                    entry.rating = parseInt(entry.rating);
+                    entry.studentName = entry.studentName.trim() || 'Anonymous';
+                    
+                    // Check for duplicate and update if found
+                    let existingEntry = null;
+                    if (entry.studentName !== 'Anonymous') {
+                        existingEntry = this.allEntries.find(e => 
+                            e.studentName === entry.studentName &&
+                            e.day === entry.day &&
+                            e.meal === entry.meal
+                        );
+                    }
+
+                    if (existingEntry) {
+                        // Update existing entry
+                        existingEntry.rating = entry.rating;
+                        existingEntry.comments = entry.comments;
+                        this.showToast('Feedback updated successfully!');
+                    } else {
+                        // Add new entry
+                        entry.id = crypto.randomUUID();
+                        this.allEntries.push(entry);
+                        this.showToast('Feedback submitted successfully!');
+                    }
+
+                    this.saveEntries();
+                    this.renderAll();
+                    
+                    // Reset form
+                    this.feedbackForm.reset();
+                    this.currentRating = 0;
+                    this.hiddenRatingInput.value = 0;
+                    this.updateStarDisplay();
+                }
+
+                // =============================================
+                // DATA AGGREGATION & ANALYSIS
+                // =============================================
+                
+                /**
+                 * Calculates aggregated data for the chart and analytics
+                 * @returns {Object} - { dailyAggregates, weeklyAvg, totalSubmissions, worstDay, mostCommentedMeal, previousWeekAvg }
+                 */
+                calculateAggregates() {
+                    const filteredEntries = (this.currentFilter === 'All')
+                        ? this.allEntries
+                        : this.allEntries.filter(e => e.meal === this.currentFilter);
+
+                    const dailyData = {};
+                    this.DAYS_OF_WEEK.forEach(day => {
+                        dailyData[day] = { totalRating: 0, count: 0, commentsCount: 0 };
+                    });
+
+                    let mealCommentCounts = { Breakfast: 0, Lunch: 0, Dinner: 0, Snacks: 0 };
+
+                    filteredEntries.forEach(entry => {
+                        dailyData[entry.day].totalRating += entry.rating;
+                        dailyData[entry.day].count++;
+                        if (entry.comments) {
+                            dailyData[entry.day].commentsCount++;
+                        }
+                    });
+
+                    // Only count comments from all entries for "Most Commented"
+                    this.allEntries.forEach(entry => {
+                        if (entry.comments && this.MEALS.includes(entry.meal)) {
+                            mealCommentCounts[entry.meal]++;
+                        }
+                    });
+
+                    const dailyAggregates = this.DAYS_OF_WEEK.map(day => {
+                        const data = dailyData[day];
+                        const avg = data.count > 0 ? (data.totalRating / data.count) : 0;
+                        return {
+                            day: day,
+                            avgRating: avg,
+                            submissions: data.count,
+                            commentsCount: data.commentsCount
+                        };
+                    });
+
+                    const totalSubmissions = filteredEntries.length;
+                    const weeklyAvg = totalSubmissions > 0
+                        ? (dailyAggregates.reduce((sum, day) => sum + (day.avgRating * day.submissions), 0) / totalSubmissions)
+                        : 0;
+
+                    let worstDay = { day: 'N/A', avgRating: 6, submissions: 0 };
+                    if (totalSubmissions > 0) {
+                        worstDay = dailyAggregates
+                            .filter(day => day.submissions > 0) // Only consider days with submissions
+                            .reduce((min, day) => (day.avgRating < min.avgRating ? day : min), { day: 'N/A', avgRating: 6 });
+                    }
+                    if (worstDay.avgRating === 6) { // No submissions at all
+                        worstDay = { day: 'N/A', avgRating: 0, submissions: 0 };
+                    }
+                    
+                    // Most commented meal (based on all entries, not filter)
+                    let mostCommentedMeal = 'N/A';
+                    const maxComments = Math.max(...Object.values(mealCommentCounts));
+                    if (maxComments > 0) {
+                        mostCommentedMeal = Object.keys(mealCommentCounts).find(meal => mealCommentCounts[meal] === maxComments);
+                    }
+
+                    // Previous week's data for delta
+                    const lastWeekMonday = new Date(this.currentWeekId + 'T00:00:00');
+                    lastWeekMonday.setDate(lastWeekMonday.getDate() - 7);
+                    const lastWeekId = this.formatDateISO(lastWeekMonday);
+                    const lastWeekEntriesKey = `${this.DB_PREFIX}${lastWeekId}_entries`;
+                    const lastWeekEntries = JSON.parse(localStorage.getItem(lastWeekEntriesKey)) || [];
+                    
+                    let previousWeekAvg = 0;
+                    if (lastWeekEntries.length > 0) {
+                        const lastWeekTotalRating = lastWeekEntries.reduce((sum, e) => sum + e.rating, 0);
+                        previousWeekAvg = lastWeekTotalRating / lastWeekEntries.length;
+                    }
+
+                    return { 
+                        dailyAggregates, 
+                        weeklyAvg, 
+                        totalSubmissions, 
+                        worstDay, 
+                        mostCommentedMeal,
+                        previousWeekAvg 
+                    };
+                }
+
+                // =============================================
+                // RENDER & UI UPDATE FUNCTIONS
+                // =============================================
+
+                /**
+                 * Master render function
+                 */
+                renderAll() {
+                    const aggregates = this.calculateAggregates();
+                    this.renderChart(aggregates);
+                    this.renderAnalyticsCards(aggregates);
+                    this.renderRectificationTimeline();
+                }
+
+                /**
+                 * Renders the Chart.js bar chart
+                 * @param {Object} aggregates - Data from calculateAggregates()
+                 */
+                renderChart(aggregates) {
+                    if (!this.chartCanvas) {
+                        this.chartFallback.classList.remove('hidden');
+                        return;
+                    }
+
+                    const { dailyAggregates, worstDay } = aggregates;
+                    
+                    const chartData = {
+                        labels: this.DAYS_OF_WEEK,
+                        datasets: [{
+                            label: 'Average Rating',
+                            data: dailyAggregates.map(day => day.avgRating.toFixed(2)),
+                            backgroundColor: dailyAggregates.map(day => 
+                                (day.day === worstDay.day && worstDay.submissions > 0)
+                                    ? this.THEME_COLOR_RED_BG
+                                    : this.THEME_COLOR_ORANGE_BG
+                            ),
+                            borderColor: dailyAggregates.map(day => 
+                                (day.day === worstDay.day && worstDay.submissions > 0)
+                                    ? this.THEME_COLOR_RED
+                                    : this.THEME_COLOR_ORANGE
+                            ),
+                            borderWidth: 1,
+                            borderRadius: 6,
+                        }]
+                    };
+                    
+                    const chartOptions = {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 5,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)' /* Dark mode check removed */
+                                },
+                                ticks: {
+                                    color: '#374151' /* Dark mode check removed */
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false,
+                                },
+                                ticks: {
+                                    color: '#374151' /* Dark mode check removed */
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                enabled: true,
+                                mode: 'index',
+                                intersect: false,
+                                backgroundColor: 'rgb(255, 255, 255)', /* Dark mode check removed */
+                                titleColor: '#374151', /* Dark mode check removed */
+                                bodyColor: '#6b7280', /* Dark mode check removed */
+                                borderColor: this.THEME_COLOR_ORANGE,
+                                borderWidth: 1,
+                                callbacks: {
+                                    title: (tooltipItems) => tooltipItems[0].label,
+                                    label: (context) => {
+                                        const dayData = dailyAggregates[context.dataIndex];
+                                        return [
+                                            `Avg Rating: ${dayData.avgRating.toFixed(2)} ★`,
+                                            `Submissions: ${dayData.submissions}`,
+                                            `Comments: ${dayData.commentsCount}`
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        // Custom hover behavior
+                        onHover: (event, chartElement) => {
+                            const canvas = event.native.target;
+                            canvas.style.cursor = chartElement[0] ? 'pointer' : 'default';
+                        }
+                    };
+
+                    if (this.chartInstance) {
+                        this.chartInstance.data = chartData;
+                        this.chartInstance.options = chartOptions;
+                        this.chartInstance.update();
+                    } else {
+                        try {
+                            this.chartInstance = new Chart(this.chartCanvas.getContext('2d'), {
+                                type: 'bar',
+                                data: chartData,
+                                options: chartOptions
+                            });
+                        } catch (e) {
+                            console.error('Chart.js failed to initialize:', e);
+                            this.chartCanvas.classList.add('hidden');
+                            this.chartFallback.classList.remove('hidden');
+                        }
+                    }
+                }
+                
+                /**
+                 * Renders the small analytics cards
+                 * @param {Object} aggregates - Data from calculateAggregates()
+                 */
+                renderAnalyticsCards(aggregates) {
+                    const { weeklyAvg, totalSubmissions, worstDay, mostCommentedMeal, previousWeekAvg } = aggregates;
+
+                    this.analyticsAvgRating.textContent = weeklyAvg.toFixed(2) + ' ★';
+                    this.analyticsTotalSubmissions.textContent = totalSubmissions;
+                    
+                    if (worstDay.submissions > 0) {
+                        this.analyticsWorstDay.textContent = worstDay.day;
+                        this.analyticsWorstDayDetails.textContent = `${worstDay.avgRating.toFixed(2)} ★ (${worstDay.submissions} subs)`;
+                    } else {
+                        this.analyticsWorstDay.textContent = 'N/A';
+                        this.analyticsWorstDayDetails.textContent = 'No submissions';
+                    }
+                    
+                    this.analyticsMostCommented.textContent = mostCommentedMeal;
+
+                    // Calculate and render delta
+                    if (previousWeekAvg > 0) {
+                        const delta = weeklyAvg - previousWeekAvg;
+                        const sign = delta > 0 ? '+' : '';
+                        const color = delta > 0 ? 'text-green-500' : 'text-red-500';
+                        if (delta === 0) color = 'text-gray-500';
+                        
+                        this.analyticsDelta.innerHTML = `
+                            <span class="${color} flex items-center">
+                                ${delta > 0 ? 
+                                    '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>' : 
+                                    '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12" /></svg>'
+                                }
+                                ${sign}${delta.toFixed(2)}
+                            </span>
+                            <span class="text-xs text-gray-400">vs last week</span>
+                        `;
+                    } else {
+                        this.analyticsDelta.textContent = '';
+                    }
+                }
+                
+                /**
+                 * Renders the list of rectification actions
+                 */
+                renderRectificationTimeline() {
+                    if (this.allRectifications.length === 0) {
+                        this.rectificationEmptyState.classList.remove('hidden');
+                        this.rectificationTimeline.innerHTML = ''; // Clear any existing
+                    } else {
+                        this.rectificationEmptyState.classList.add('hidden');
+                        
+                        // Sort by timestamp, newest first
+                        this.allRectifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                        
+                        this.rectificationTimeline.innerHTML = this.allRectifications.map(action => {
+                            const statusColor = {
+                                'Planned': 'bg-yellow-100 text-yellow-800', /* Dark mode classes removed */
+                                'In Progress': 'bg-blue-100 text-blue-800', /* Dark mode classes removed */
+                                'Completed': 'bg-green-100 text-green-800' /* Dark mode classes removed */
+                            }[action.status];
+                            
+                            const timestamp = new Date(action.timestamp).toLocaleString(undefined, {
+                                dateStyle: 'medium', timeStyle: 'short'
+                            });
+                            
+                            return `
+                                <div class="p-4 bg-gray-50 rounded-lg shadow-sm">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold text-orange-500">${action.day}</span>
+                                            <span class="text-xs font-medium px-2.5 py-0.5 rounded ${statusColor}">${action.status}</span>
+                                        </div>
+                                        <span class="text-xs text-gray-500">${timestamp}</span>
+                                    </div>
+                                    <p class="text-sm text-gray-700 mb-2">${action.notes}</p>
+                                    ${action.meals.length > 0 ? 
+                                        `<div class="flex items-center space-x-2">
+                                            <span class="text-xs font-medium text-gray-500">Meals:</span>
+                                            ${action.meals.map(meal => `<span class="text-xs bg-gray-200 px-2 py-0.5 rounded-full">${meal}</span>`).join('')}
+                                        </div>` : ''
+                                    }
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+                
+                /**
+                 * Renders the content for the Day Details modal
+                 * @param {string} day - The day to show details for.
+                 */
+                renderDayDetailsModal(day) {
+                    this.dayModalOpenDay = day; // Store the day
+                    
+                    document.getElementById('day-details-title').textContent = `Feedback for ${day}`;
+                    const contentEl = document.getElementById('day-details-content');
+                    
+                    const entriesForDay = this.allEntries.filter(e => e.day === day);
+                    
+                    if (entriesForDay.length === 0) {
+                        contentEl.innerHTML = `<p class="text-gray-500 text-center py-4">No feedback submitted for ${day}.</p>`;
+                    } else {
+                        // Sort by meal
+                        entriesForDay.sort((a, b) => this.MEALS.indexOf(a.meal) - this.MEALS.indexOf(b.meal));
+                        
+                        contentEl.innerHTML = entriesForDay.map(entry => {
+                            const stars = Array(5).fill(0).map((_, i) => 
+                                `<svg class="h-5 w-5 ${i < entry.rating ? 'text-amber-500 fill-amber-500' : 'text-gray-300'}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.861 5.717h6.006c.969 0 1.371 1.24.588 1.81l-4.853 3.527 1.86 5.717c.3.921-.755 1.688-1.539 1.118l-4.853-3.527-4.853 3.527c-.784.57-1.838-.197-1.539-1.118l1.86-5.717-4.853-3.527c-.783-.57-.38-1.81.588-1.81h6.006l1.861-5.717z" /></svg>`
+                            ).join('');
+                            
+                            return `
+                                <div class="py-3 border-b border-gray-200 last:border-b-0">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-semibold text-black">${entry.meal}</span>
+                                            <div class="flex">${stars}</div>
+                                        </div>
+                                        <span class="text-sm text-gray-500">
+                                            ${entry.studentName !== 'Anonymous' ? entry.studentName : ''}
+                                        </span>
+                                    </div>
+                                    ${entry.comments ? 
+                                        `<p class="text-sm text-gray-600 pl-1">“${entry.comments}”</p>` : 
+                                        '<p class="text-sm text-gray-400 pl-1"><i>No comment provided.</i></p>'
+                                    }
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                    
+                    // Show or hide rectify button based on worst day
+                    const { worstDay } = this.calculateAggregates();
+                    if (day === worstDay.day && worstDay.submissions > 0) {
+                        this.rectifyDayBtn.classList.remove('hidden');
+                    } else {
+                        this.rectifyDayBtn.classList.add('hidden');
+                    }
+                    
+                    this.openModal(this.dayDetailsModal);
+                }
+
+                // =============================================
+                // EVENT HANDLERS
+                // =============================================
+                
+                handleFilterChange(e) {
+                    const btn = e.target.closest('.meal-filter-btn');
+                    if (!btn) return;
+                    
+                    this.currentFilter = btn.dataset.filter;
+                    this.updateFilterButtons();
+                    this.renderChart(this.calculateAggregates());
+                    // Note: Analytics cards are NOT re-rendered here as some are week-wide
+                }
+                
+                updateFilterButtons() {
+                    this.mealFilterGroup.querySelectorAll('.meal-filter-btn').forEach(btn => {
+                        if (btn.dataset.filter === this.currentFilter) {
+                            btn.classList.add('bg-white', 'text-black', 'shadow');
+                            btn.classList.remove('text-gray-500');
+                        } else {
+                            btn.classList.remove('bg-white', 'text-black', 'shadow');
+                            btn.classList.add('text-gray-500');
+                        }
+                    });
+                }
+                
+                handleChartClick(e) {
+                    if (!this.chartInstance) return;
+                    
+                    const points = this.chartInstance.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                    if (points.length) {
+                        const firstPoint = points[0];
+                        const day = this.chartInstance.data.labels[firstPoint.index];
+                        this.renderDayDetailsModal(day);
+                    }
+                }
+                
+                handleRectifyClick() {
+                    if (!this.dayModalOpenDay) return;
+                    
+                    // Pre-fill the form
+                    document.getElementById('rectify-modal-title').textContent = `Log Rectification for ${this.dayModalOpenDay}`;
+                    document.getElementById('rectify-day').value = this.dayModalOpenDay;
+                    this.rectifyForm.reset(); // Clear old values
+                    
+                    // Close day details and open rectify modal
+                    this.closeModal(this.dayDetailsModal);
+                    this.openModal(this.rectifyModal);
+                }
+                
+                handleRectifySubmit(e) {
+                    e.preventDefault();
+                    const formData = new FormData(this.rectifyForm);
+                    const action = Object.fromEntries(formData.entries());
+                    action.meals = formData.getAll('meals'); // Get all checked meals
+                    action.id = crypto.randomUUID();
+                    action.timestamp = new Date().toISOString();
+                    
+                    this.allRectifications.push(action);
+                    this.saveRectifications();
+                    this.renderRectificationTimeline();
+                    
+                    this.closeModal(this.rectifyModal);
+                    this.showToast('Rectification action logged.');
+                }
+
+                /* handleExport() function REMOVED */
+                
+                /* handleReset() function REMOVED */
+
+                // =============================================
+                // MODAL & UI HELPERS
+                // =============================================
+                
+                openModal(modal) {
+                    modal.classList.remove('hidden');
+                    modal.querySelector('.modal-panel').classList.add('fade-in');
+                    document.body.classList.add('overflow-hidden'); // Prevent background scrolling
+                }
+                
+                closeModal(modal) {
+                    if (modal) {
+                        modal.classList.add('hidden');
+                        modal.querySelector('.modal-panel').classList.remove('fade-in');
+                    }
+                    // Check if any *other* modals are still open before re-enabling scroll
+                    const anyModalOpen = document.querySelectorAll('[role="dialog"]:not(.hidden)').length > 0;
+                    if (!anyModalOpen) {
+                        document.body.classList.remove('overflow-hidden');
+                    }
+                }
+                
+                showToast(message, isError = false) {
+                    this.toastMessage.textContent = message;
+                    
+                    // Clear old classes
+                    this.toast.classList.remove('bg-green-600', 'bg-red-600', 'translate-x-full', 'translate-x-0');
+                    this.toastIcon.innerHTML = '';
+
+                    if (isError) {
+                        this.toast.classList.add('bg-red-600');
+                        this.toastIcon.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>`;
+                    } else {
+                        this.toast.classList.add('bg-green-600');
+                        this.toastIcon.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
+                    }
+                    
+                    // Animate in
+                    this.toast.classList.add('translate-x-0');
+                    
+                    // Auto-hide
+                    setTimeout(() => this.hideToast(), 4000);
+                }
+                
+                hideToast() {
+                    this.toast.classList.add('translate-x-full');
+                    this.toast.classList.remove('translate-x-0');
+                }
+
+                // =============================================
+                // DARK MODE (REMOVED)
+                // =============================================
+
+                /* All dark mode functions (initDarkMode, toggleDarkMode, setDarkMode) have been removed */
+            }
+
+            // =============================================
+            // BOOTSTRAP
+            // =============================================
+            
+            // Wait for Chart.js to be loaded (it might not be ready right at DOMContentLoaded)
+            // A simple check is to see if `window.Chart` exists.
+            let chartJsAttempts = 0;
+            function tryInitApp() {
+                if (window.Chart) {
+                    new MessFeedbackApp();
+                } else if (chartJsAttempts < 50) { // Try for 5 seconds
+                    chartJsAttempts++;
+                    setTimeout(tryInitApp, 100);
+                } else {
+                    console.error("Chart.js failed to load. Initializing app without charts.");
+                    // Still init, but chart will show fallback
+                    new MessFeedbackApp(); 
+                }
+            }
+            
+            tryInitApp();
+
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
